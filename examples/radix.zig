@@ -23,7 +23,7 @@ pub fn main() !void {
         var it = tree.iterator();
         defer it.deinit();
         while (it.next()) |entry| {
-            std.debug.print("      {s}: {d}\n", .{entry.key, entry.value});
+            std.debug.print("      {s}: {d}\n", .{ entry.key, entry.value });
         }
     }
 
@@ -35,7 +35,7 @@ pub fn main() !void {
     // 3. Longest Prefix
     const query = "applepie";
     if (tree.longestPrefix(query)) |v| {
-        std.debug.print("   Longest prefix of '{s}' has value: {d}\n", .{query, v}); // Expected: 1 (apple)
+        std.debug.print("   Longest prefix of '{s}' has value: {d}\n", .{ query, v }); // Expected: 1 (apple)
     }
 
     // 4. K-th Node
@@ -54,7 +54,7 @@ pub fn main() !void {
     } else {
         std.debug.print("   'app' correctly removed.\n", .{});
     }
-    
+
     if (tree.get("apple")) |v| {
         std.debug.print("   'apple' still exists: {d}\n", .{v});
     }
@@ -63,8 +63,8 @@ pub fn main() !void {
     std.debug.print("   Iterating all keys:\n", .{});
     var it = tree.iterator();
     defer it.deinit();
-    
+
     while (it.next()) |entry| {
-        std.debug.print("      {s}: {d}\n", .{entry.key, entry.value});
+        std.debug.print("      {s}: {d}\n", .{ entry.key, entry.value });
     }
 }

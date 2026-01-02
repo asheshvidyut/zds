@@ -38,7 +38,7 @@ pub fn main() !void {
         const stat = try f.stat();
         const content = try arena_alloc.alloc(u8, stat.size);
         // errdefer not needed for arena
-        
+
         var total_read: usize = 0;
         while (true) {
             const n = try f.read(content[total_read..]);
@@ -97,13 +97,13 @@ pub fn main() !void {
         var lp_arena = std.heap.ArenaAllocator.init(allocator);
         defer lp_arena.deinit();
         const lp_alloc = lp_arena.allocator();
-        
+
         // Pre-allocate queries to exclude allocation time from benchmark
         const lp_queries = try lp_alloc.alloc([]const u8, total_words);
         for (words.items, 0..) |word, i| {
-            lp_queries[i] = try std.fmt.allocPrint(lp_alloc, "{s}{s}", .{word, lp_suffix});
+            lp_queries[i] = try std.fmt.allocPrint(lp_alloc, "{s}{s}", .{ word, lp_suffix });
         }
-        
+
         timer.reset();
         for (lp_queries) |q| {
             if (tree.longestPrefix(q)) |_| lp_found += 1;
@@ -125,53 +125,53 @@ pub fn main() !void {
 
     // 2. Sorted ArrayList Benchmark (Comparison)
     {
-         var list = std.ArrayListUnmanaged([]const u8){};
-         defer list.deinit(allocator);
+        var list = std.ArrayListUnmanaged([]const u8){};
+        defer list.deinit(allocator);
 
-         var timer = try std.time.Timer.start();
-         for (words.items) |word| {
-             const idx = std.sort.upperBound([]const u8, list.items, word, StringContext.compare);
-             try list.insert(allocator, idx, word);
-         }
-         const insert_time = timer.read();
+        var timer = try std.time.Timer.start();
+        for (words.items) |word| {
+            const idx = std.sort.upperBound([]const u8, list.items, word, StringContext.compare);
+            try list.insert(allocator, idx, word);
+        }
+        const insert_time = timer.read();
 
-         timer.reset();
-         var found: usize = 0;
-         for (words.items) |word| {
-             if (std.sort.binarySearch([]const u8, list.items, word, StringContext.compare)) |_| found += 1;
-         }
-         const search_time = timer.read();
+        timer.reset();
+        var found: usize = 0;
+        for (words.items) |word| {
+            if (std.sort.binarySearch([]const u8, list.items, word, StringContext.compare)) |_| found += 1;
+        }
+        const search_time = timer.read();
 
-         timer.reset();
-         // Longest Prefix for Sorted Array
-         var lp_found: usize = 0;
-         const lp_suffix = "z";
-         var lp_arena = std.heap.ArenaAllocator.init(allocator);
-         defer lp_arena.deinit();
-         const lp_alloc = lp_arena.allocator();
-         const lp_queries = try lp_alloc.alloc([]const u8, total_words);
-         for (words.items, 0..) |word, i| {
-             lp_queries[i] = try std.fmt.allocPrint(lp_alloc, "{s}{s}", .{word, lp_suffix});
-         }
-         
-         timer.reset();
-         for (lp_queries) |q| {
-             const idx = std.sort.upperBound([]const u8, list.items, q, StringContext.compare);
-             if (idx > 0) {
-                 const candidate = list.items[idx - 1];
-                 if (std.mem.startsWith(u8, q, candidate)) {
-                     lp_found += 1;
-                 }
-             }
-         }
-         const lp_time = timer.read();
-          timer.reset();
-         var it_count: usize = 0;
-         for (list.items) |_| {
-             it_count += 1;
-         }
-         const iter_time = timer.read();
-         
+        timer.reset();
+        // Longest Prefix for Sorted Array
+        var lp_found: usize = 0;
+        const lp_suffix = "z";
+        var lp_arena = std.heap.ArenaAllocator.init(allocator);
+        defer lp_arena.deinit();
+        const lp_alloc = lp_arena.allocator();
+        const lp_queries = try lp_alloc.alloc([]const u8, total_words);
+        for (words.items, 0..) |word, i| {
+            lp_queries[i] = try std.fmt.allocPrint(lp_alloc, "{s}{s}", .{ word, lp_suffix });
+        }
+
+        timer.reset();
+        for (lp_queries) |q| {
+            const idx = std.sort.upperBound([]const u8, list.items, q, StringContext.compare);
+            if (idx > 0) {
+                const candidate = list.items[idx - 1];
+                if (std.mem.startsWith(u8, q, candidate)) {
+                    lp_found += 1;
+                }
+            }
+        }
+        const lp_time = timer.read();
+        timer.reset();
+        var it_count: usize = 0;
+        for (list.items) |_| {
+            it_count += 1;
+        }
+        const iter_time = timer.read();
+
         try stdout.print("{d: >12} | {s: >25} | {d: >15} | {d: >15} | {d: >15} | {d: >15}\n", .{
             total_words, "Sorted ArrayList", insert_time, search_time, lp_time, iter_time,
         });

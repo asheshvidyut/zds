@@ -23,6 +23,6 @@ pub fn main() !void {
     var it = tree.iterator();
     defer it.deinit();
     while (it.next()) |entry| {
-        std.debug.print("{d}: {s}\n", .{entry.key, entry.value});
+        std.debug.print("{d}: {s}\n", .{ entry.key, entry.value });
     }
 }

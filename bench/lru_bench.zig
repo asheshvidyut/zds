@@ -48,8 +48,8 @@ pub fn main() !void {
     // 3. Get (Hit/Miss mix)
     timer.reset();
     for (0..N) |_| {
-         const k = random.uintLessThan(u32, N); // 0 to N
-         _ = lru.get(k);
+        const k = random.uintLessThan(u32, N); // 0 to N
+        _ = lru.get(k);
     }
     const get_time = timer.read();
     try stdout.print("{d: >12} | {s: >25} | {d: >15} | {d: >15}\n", .{

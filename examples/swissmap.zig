@@ -29,7 +29,7 @@ pub fn main() !void {
     std.debug.print("   Iterate:\n", .{});
     var it = map.iterator();
     while (it.next()) |entry| {
-        std.debug.print("      {d} => {s}\n", .{entry.key_ptr.*, entry.value_ptr.*});
+        std.debug.print("      {d} => {s}\n", .{ entry.key_ptr.*, entry.value_ptr.* });
     }
 
     // Remove
@@ -41,6 +41,6 @@ pub fn main() !void {
     std.debug.print("   Iterate after remove:\n", .{});
     var it2 = map.iterator();
     while (it2.next()) |entry| {
-        std.debug.print("      {d} => {s}\n", .{entry.key_ptr.*, entry.value_ptr.*});
+        std.debug.print("      {d} => {s}\n", .{ entry.key_ptr.*, entry.value_ptr.* });
     }
 }

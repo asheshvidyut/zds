@@ -19,7 +19,7 @@ pub fn main() !void {
         try tree.insert(10, "Ten");
         try tree.insert(5, "Five");
         try tree.insert(15, "Fifteen");
-        
+
         std.debug.print("   Inserted: 10, 5, 15\n", .{});
 
         // Search
@@ -31,7 +31,7 @@ pub fn main() !void {
         std.debug.print("   Iterate (Sorted):\n", .{});
         var it = tree.iterator();
         while (it.next()) |node| {
-            std.debug.print("      {d} -> {s}\n", .{node.key, node.value});
+            std.debug.print("      {d} -> {s}\n", .{ node.key, node.value });
         }
 
         // Delete
@@ -42,7 +42,7 @@ pub fn main() !void {
         std.debug.print("   Iterate (Sorted):\n", .{});
         it = tree.iterator();
         while (it.next()) |node| {
-            std.debug.print("      {d} -> {s}\n", .{node.key, node.value});
+            std.debug.print("      {d} -> {s}\n", .{ node.key, node.value });
         }
         // Re-insert 5 for Range Queries demo
         try tree.insert(5, "Five");
@@ -50,15 +50,15 @@ pub fn main() !void {
         // Range Queries
         std.debug.print("   Range Queries:\n", .{});
         if (tree.ceiling(9)) |node| std.debug.print("      Ceiling(9): {d}\n", .{node.key}); // Expected 10
-        if (tree.floor(12)) |node| std.debug.print("      Floor(12): {d}\n", .{node.key});   // Expected 10
+        if (tree.floor(12)) |node| std.debug.print("      Floor(12): {d}\n", .{node.key}); // Expected 10
         if (tree.higher(10)) |node| std.debug.print("      Higher(10): {d}\n", .{node.key}); // Expected 15
-        if (tree.lower(10)) |node| std.debug.print("      Lower(10): {d}\n", .{node.key});   // Expected 5
+        if (tree.lower(10)) |node| std.debug.print("      Lower(10): {d}\n", .{node.key}); // Expected 5
     }
 
     // 2. Custom Context Usage: RBTreeWithOptions
     {
         std.debug.print("\n2. Custom Context (Descending Order):\n", .{});
-        
+
         const DescendingContext = struct {
             pub fn cmp(self: @This(), a: u32, b: u32) std.math.Order {
                 _ = self;

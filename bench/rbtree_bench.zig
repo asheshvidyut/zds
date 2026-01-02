@@ -80,7 +80,7 @@ pub fn main() !void {
             var prng_remove = std.Random.DefaultPrng.init(0);
             const random_remove = prng_remove.random();
             random_remove.shuffle(u64, numbers);
-            
+
             timer.reset();
             for (numbers) |n| {
                 const idx = std.sort.binarySearch(u64, list.items, n, U64Cmp.compare);
@@ -94,7 +94,6 @@ pub fn main() !void {
                 current_n, "Sorted ArrayList", insert_time, search_time, iter_time, remove_time,
             });
         }
-
 
         // Test zds.RBTree
         {
@@ -139,9 +138,6 @@ pub fn main() !void {
                 current_n, "zds.RBTree", insert_time, search_time, iter_time, remove_time,
             });
         }
-
-
-
     }
 
     // String Benchmark (words.txt)
@@ -211,8 +207,6 @@ pub fn main() !void {
                 if (sum == 0) std.mem.doNotOptimizeAway(sum);
                 const iter_time = timer.read();
 
-
-                
                 // 4. Remove (Search + Ordered Remove) - Shuffle first
                 const keys_to_remove = try allocator.dupe([]const u8, words.items);
                 defer allocator.free(keys_to_remove);
@@ -296,7 +290,7 @@ pub fn main() !void {
         while (current_uuid_n <= end_n_uuid) : (current_uuid_n *= 10) {
             const uuids = try allocator.alloc(u128, current_uuid_n);
             defer allocator.free(uuids);
-            
+
             var prng = std.Random.DefaultPrng.init(0);
             const random = prng.random();
             for (uuids) |*u| u.* = random.int(u128);
@@ -327,8 +321,6 @@ pub fn main() !void {
                 if (sum == 0) std.mem.doNotOptimizeAway(sum);
                 const iter_time = timer.read();
 
-
-
                 // 4. Remove (Search + Ordered Remove) - Shuffle first
                 const keys_to_remove = try allocator.dupe(u128, uuids);
                 defer allocator.free(keys_to_remove);
@@ -345,7 +337,7 @@ pub fn main() !void {
                 }
                 const remove_time = timer.read();
 
-                 try stdout.print("{d: >12} | {s: >25} | {d: >15} | {d: >15} | {d: >15} | {d: >15}\n", .{
+                try stdout.print("{d: >12} | {s: >25} | {d: >15} | {d: >15} | {d: >15} | {d: >15}\n", .{
                     current_uuid_n, "Sorted ArrayList", insert_time, search_time, iter_time, remove_time,
                 });
             }
@@ -382,7 +374,7 @@ pub fn main() !void {
                 var prng_remove = std.Random.DefaultPrng.init(0);
                 const random_remove = prng_remove.random();
                 random_remove.shuffle(u128, keys_to_remove);
- 
+
                 timer.reset();
                 for (keys_to_remove) |u| {
                     _ = tree.deleteNode(u);

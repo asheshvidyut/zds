@@ -26,7 +26,7 @@ pub fn main() !void {
     std.debug.print("\n   Inserting keys...\n", .{});
     try lru.put(1, "one");
     try lru.put(2, "two");
-    
+
     std.debug.print("   Count: {d}\n", .{lru.count()}); // 2
 
     // 2. Get (updates LRU)
@@ -45,15 +45,15 @@ pub fn main() !void {
     }
 
     if (lru.get(1)) |val| {
-         std.debug.print("   Get(1): Still exists \"{s}\"\n", .{val});
+        std.debug.print("   Get(1): Still exists \"{s}\"\n", .{val});
     }
     if (lru.get(3)) |val| {
-         std.debug.print("   Get(3): Found \"{s}\"\n", .{val});
+        std.debug.print("   Get(3): Found \"{s}\"\n", .{val});
     }
 
     // 4. Update existing
     try lru.put(1, "ONE_UPDATED");
     if (lru.get(1)) |val| {
-         std.debug.print("   Updated(1): \"{s}\"\n", .{val});
+        std.debug.print("   Updated(1): \"{s}\"\n", .{val});
     }
 }

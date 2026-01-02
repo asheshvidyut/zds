@@ -151,7 +151,7 @@ pub fn main() !void {
             total_read += n;
         }
         if (total_read != stat.size) {
-             // allow partial if EOF reached early?
+            // allow partial if EOF reached early?
         }
         defer allocator.free(content);
 
@@ -438,7 +438,7 @@ pub fn main() !void {
                 timer.reset();
                 var matches: usize = 0;
                 for (points.items) |p| {
-                     if (map.get(p)) |_| matches += 1;
+                    if (map.get(p)) |_| matches += 1;
                 }
                 if (matches != current_point_n) @panic("Verification failed");
                 const get_time = timer.read();

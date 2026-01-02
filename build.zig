@@ -42,8 +42,6 @@ pub fn build(b: *std.Build) void {
         .optimize = optimize,
     });
 
-
-
     // Creates an executable that will run `test` blocks from the provided module.
     // Here `mod` needs to define a target, which is why earlier we made sure to
     // set the releative field.
@@ -185,7 +183,6 @@ pub fn build(b: *std.Build) void {
 
     const lru_bench_step = b.step("lru_bench", "Run LRU benchmarks");
     lru_bench_step.dependOn(&run_lru_bench.step);
-
 
     // Radix Tree Benchmark
     const radix_bench = b.addExecutable(.{
