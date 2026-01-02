@@ -256,7 +256,7 @@ pub fn main() !void {
 A generic B-Tree implementation.
 - Balanced tree structure optimized for minimizing disk/memory accesses.
 - Configurable minimum degree `t` for tuning node size and cache usage.
-- Supports `insert`, `search`, and `iterator`.
+- Supports `insert`, `search`, `delete`, and `iterator`.
 
 #### Usage
 
@@ -274,9 +274,22 @@ pub fn main() !void {
 
     try tree.insert(1, "one");
     try tree.insert(2, "two");
+    try tree.insert(3, "three");
 
     if (tree.search(1)) |v| {
         std.debug.print("Found: {s}\n", .{v});
+    }
+
+    // Delete returns true if key was found and removed
+    if (tree.delete(2)) {
+        std.debug.print("Deleted key 2\n", .{});
+    }
+
+    // Iterate
+    var it = tree.iterator();
+    defer it.deinit();
+    while (it.next()) |entry| {
+        std.debug.print("{d} -> {s}\n", .{entry.key, entry.value});
     }
 }
 ```

@@ -244,6 +244,182 @@ pub fn BTreeWithOptions(comptime Key: type, comptime Value: type, comptime Conte
             return self.splitChildFixed(x, i);
         }
 
+        pub fn delete(self: *Self, key: Key) bool {
+            const root = self.root orelse return false;
+            const deleted = self.deleteFromNode(root, key);
+
+            if (root.keys.items.len == 0) {
+                if (root.is_leaf) {
+                    root.deinit(self.allocator);
+                    self.root = null;
+                } else {
+                    const new_root = root.children.items[0];
+                    root.children.shrinkRetainingCapacity(0);
+                    root.deinit(self.allocator);
+                    self.root = new_root;
+                }
+            }
+
+            return deleted;
+        }
+
+        fn deleteFromNode(self: *Self, node: *Node, key: Key) bool {
+            const t = self.t;
+
+            var idx: usize = 0;
+            while (idx < node.keys.items.len) : (idx += 1) {
+                const order = self.ctx.cmp(key, node.keys.items[idx]);
+                if (order != .gt) break;
+            }
+
+            const key_in_node = idx < node.keys.items.len and
+                self.ctx.cmp(key, node.keys.items[idx]) == .eq;
+
+            if (node.is_leaf) {
+                if (key_in_node) {
+                    _ = node.keys.orderedRemove(idx);
+                    _ = node.values.orderedRemove(idx);
+                    return true;
+                }
+                return false;
+            }
+
+            if (key_in_node) {
+                return self.deleteFromInternal(node, idx);
+            } else {
+                return self.deleteFromChild(node, idx, key, t);
+            }
+        }
+
+        fn deleteFromInternal(self: *Self, node: *Node, idx: usize) bool {
+            const t = self.t;
+            const left_child = node.children.items[idx];
+            const right_child = node.children.items[idx + 1];
+
+            if (left_child.keys.items.len >= t) {
+                const pred = getPredecessor(left_child);
+                node.keys.items[idx] = pred.key;
+                node.values.items[idx] = pred.value;
+                return self.deleteFromNode(left_child, pred.key);
+            } else if (right_child.keys.items.len >= t) {
+                const succ = getSuccessor(right_child);
+                node.keys.items[idx] = succ.key;
+                node.values.items[idx] = succ.value;
+                return self.deleteFromNode(right_child, succ.key);
+            } else {
+                const key_to_delete = node.keys.items[idx];
+                self.merge(node, idx);
+                return self.deleteFromNode(left_child, key_to_delete);
+            }
+        }
+
+        fn deleteFromChild(self: *Self, node: *Node, idx: usize, key: Key, t: usize) bool {
+            const child = node.children.items[idx];
+
+            if (child.keys.items.len < t) {
+                self.fill(node, idx, t);
+            }
+
+            const actual_idx = if (idx >= node.children.items.len) idx - 1 else idx;
+            return self.deleteFromNode(node.children.items[actual_idx], key);
+        }
+
+        fn getPredecessor(node: *Node) struct { key: Key, value: Value } {
+            var curr = node;
+            while (!curr.is_leaf) {
+                curr = curr.children.items[curr.children.items.len - 1];
+            }
+            const last_idx = curr.keys.items.len - 1;
+            return .{ .key = curr.keys.items[last_idx], .value = curr.values.items[last_idx] };
+        }
+
+        fn getSuccessor(node: *Node) struct { key: Key, value: Value } {
+            var curr = node;
+            while (!curr.is_leaf) {
+                curr = curr.children.items[0];
+            }
+            return .{ .key = curr.keys.items[0], .value = curr.values.items[0] };
+        }
+
+        fn fill(self: *Self, node: *Node, idx: usize, t: usize) void {
+            if (idx > 0 and node.children.items[idx - 1].keys.items.len >= t) {
+                self.borrowFromPrev(node, idx);
+            } else if (idx < node.children.items.len - 1 and
+                node.children.items[idx + 1].keys.items.len >= t)
+            {
+                self.borrowFromNext(node, idx);
+            } else {
+                if (idx < node.children.items.len - 1) {
+                    self.merge(node, idx);
+                } else {
+                    self.merge(node, idx - 1);
+                }
+            }
+        }
+
+        fn borrowFromPrev(self: *Self, node: *Node, idx: usize) void {
+            const child = node.children.items[idx];
+            const sibling = node.children.items[idx - 1];
+
+            child.keys.insert(self.allocator, 0, node.keys.items[idx - 1]) catch return;
+            child.values.insert(self.allocator, 0, node.values.items[idx - 1]) catch return;
+
+            const sib_last = sibling.keys.items.len - 1;
+            node.keys.items[idx - 1] = sibling.keys.items[sib_last];
+            node.values.items[idx - 1] = sibling.values.items[sib_last];
+
+            if (!child.is_leaf) {
+                const last_child = sibling.children.items[sibling.children.items.len - 1];
+                child.children.insert(self.allocator, 0, last_child) catch return;
+                sibling.children.shrinkRetainingCapacity(sibling.children.items.len - 1);
+            }
+
+            sibling.keys.shrinkRetainingCapacity(sib_last);
+            sibling.values.shrinkRetainingCapacity(sib_last);
+        }
+
+        fn borrowFromNext(self: *Self, node: *Node, idx: usize) void {
+            const child = node.children.items[idx];
+            const sibling = node.children.items[idx + 1];
+
+            child.keys.append(self.allocator, node.keys.items[idx]) catch return;
+            child.values.append(self.allocator, node.values.items[idx]) catch return;
+
+            node.keys.items[idx] = sibling.keys.items[0];
+            node.values.items[idx] = sibling.values.items[0];
+            _ = sibling.keys.orderedRemove(0);
+            _ = sibling.values.orderedRemove(0);
+
+            if (!child.is_leaf) {
+                child.children.append(self.allocator, sibling.children.items[0]) catch return;
+                _ = sibling.children.orderedRemove(0);
+            }
+        }
+
+        fn merge(self: *Self, node: *Node, idx: usize) void {
+            const left = node.children.items[idx];
+            const right = node.children.items[idx + 1];
+
+            left.keys.append(self.allocator, node.keys.items[idx]) catch return;
+            left.values.append(self.allocator, node.values.items[idx]) catch return;
+
+            left.keys.appendSlice(self.allocator, right.keys.items) catch return;
+            left.values.appendSlice(self.allocator, right.values.items) catch return;
+
+            if (!left.is_leaf) {
+                left.children.appendSlice(self.allocator, right.children.items) catch return;
+            }
+
+            _ = node.keys.orderedRemove(idx);
+            _ = node.values.orderedRemove(idx);
+            _ = node.children.orderedRemove(idx + 1);
+
+            right.keys.deinit(self.allocator);
+            right.values.deinit(self.allocator);
+            right.children.deinit(self.allocator);
+            self.allocator.destroy(right);
+        }
+
         pub const Iterator = struct {
             // Simplified iterator: perform in-order traversal and yield values.
 
@@ -347,4 +523,120 @@ test "BTree basic operations" {
         count += 1;
     }
     try testing.expectEqual(@as(usize, 8), count);
+}
+
+test "BTree delete operations" {
+    const testing = std.testing;
+    const allocator = testing.allocator;
+
+    // t=2 (2-3-4 tree)
+    var tree = BTree(u32, u32).init(allocator, .{}, 2);
+    defer tree.deinit();
+
+    // Insert keys
+    try tree.insert(10, 100);
+    try tree.insert(20, 200);
+    try tree.insert(5, 50);
+    try tree.insert(6, 60);
+    try tree.insert(12, 120);
+    try tree.insert(30, 300);
+    try tree.insert(7, 70);
+    try tree.insert(17, 170);
+
+    // Delete a leaf key
+    try testing.expect(tree.delete(7));
+    try testing.expect(tree.search(7) == null);
+    try testing.expectEqual(@as(?u32, 60), tree.search(6));
+
+    // Delete non-existent key
+    try testing.expect(!tree.delete(999));
+
+    // Delete more keys
+    try testing.expect(tree.delete(20));
+    try testing.expect(tree.search(20) == null);
+
+    try testing.expect(tree.delete(10));
+    try testing.expect(tree.search(10) == null);
+
+    // Verify remaining keys
+    try testing.expectEqual(@as(?u32, 50), tree.search(5));
+    try testing.expectEqual(@as(?u32, 60), tree.search(6));
+    try testing.expectEqual(@as(?u32, 120), tree.search(12));
+    try testing.expectEqual(@as(?u32, 170), tree.search(17));
+    try testing.expectEqual(@as(?u32, 300), tree.search(30));
+
+    // Count remaining via iterator
+    var it = tree.iterator();
+    defer it.deinit();
+    var count: usize = 0;
+    while (it.next()) |_| {
+        count += 1;
+    }
+    try testing.expectEqual(@as(usize, 5), count);
+}
+
+test "BTree delete all keys" {
+    const testing = std.testing;
+    const allocator = testing.allocator;
+
+    var tree = BTree(u32, u32).init(allocator, .{}, 2);
+    defer tree.deinit();
+
+    // Insert and delete all
+    try tree.insert(1, 10);
+    try tree.insert(2, 20);
+    try tree.insert(3, 30);
+
+    try testing.expect(tree.delete(1));
+    try testing.expect(tree.delete(2));
+    try testing.expect(tree.delete(3));
+
+    // Tree should be empty
+    try testing.expect(tree.search(1) == null);
+    try testing.expect(tree.search(2) == null);
+    try testing.expect(tree.search(3) == null);
+    try testing.expect(tree.root == null);
+}
+
+test "BTree delete causes merge and borrow" {
+    const testing = std.testing;
+    const allocator = testing.allocator;
+
+    // t=3 for more interesting structure
+    var tree = BTree(u32, u32).init(allocator, .{}, 3);
+    defer tree.deinit();
+
+    // Insert enough keys to create a multi-level tree
+    var i: u32 = 1;
+    while (i <= 20) : (i += 1) {
+        try tree.insert(i, i * 10);
+    }
+
+    // Delete keys in various orders to trigger merges and borrows
+    try testing.expect(tree.delete(1));
+    try testing.expect(tree.delete(5));
+    try testing.expect(tree.delete(10));
+    try testing.expect(tree.delete(15));
+    try testing.expect(tree.delete(20));
+
+    // Verify remaining keys
+    try testing.expectEqual(@as(?u32, 20), tree.search(2));
+    try testing.expectEqual(@as(?u32, 30), tree.search(3));
+    try testing.expectEqual(@as(?u32, 190), tree.search(19));
+
+    // Verify deleted keys are gone
+    try testing.expect(tree.search(1) == null);
+    try testing.expect(tree.search(5) == null);
+    try testing.expect(tree.search(10) == null);
+    try testing.expect(tree.search(15) == null);
+    try testing.expect(tree.search(20) == null);
+
+    // Count remaining
+    var it = tree.iterator();
+    defer it.deinit();
+    var count: usize = 0;
+    while (it.next()) |_| {
+        count += 1;
+    }
+    try testing.expectEqual(@as(usize, 15), count);
 }
